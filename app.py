@@ -20,13 +20,17 @@ from flask_limiter.util import get_remote_address
 import cloudinary
 import cloudinary.uploader
 import cloudinary.api
-from pyngrok import ngrok
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 # 1. Load environment variables from the .env file FIRST
 load_dotenv()
 
 # 2. Initialize the Flask app
 app = Flask(__name__)
+
+# Behind a host's proxy, read the visitor's real IP so rate limits are per person
+if os.environ.get("RENDER"):
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
 # 3. Set the Secret Key securely
 app.config["SECRET_KEY"] = os.environ.get("FLASK_SECRET_KEY") or secrets.token_hex(32)
@@ -54,12 +58,7 @@ MAX_FAILED_JOINS = 8
 MIN_SHOTS = 3
 MAX_SHOTS = 6
 ALLOWED_TIMERS = (3, 5, 10)
-ALLOWED_TEMPLATES = ("cream", "pink", "red", "black",
-                     "film", "leopard", "stars", "y2k", "retro", "sunburst")
-# Keep in step with the ids in static/js/filters.js
-ALLOWED_FILTERS = ("original", "bw", "sepia", "warm", "cool", "contrast", "soft", "rosy",
-                   "golden", "noir", "faded", "dreamy", "glare", "vhs", "aesthetic",
-                   "grainy", "disposable", "y2k", "peach", "exposure")
+ALLOWED_TEMPLATES = ("cream", "pink", "red", "black")
 START_DELAY_SECONDS = 3
 READY_TIMEOUT_SECONDS = 25
 
@@ -73,8 +72,7 @@ BASE64_BODY = re.compile(r"[A-Za-z0-9+/=]+")
 
 CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 
-DEFAULT_SETTINGS = {"totalShots": 4, "timerSeconds": 3, "template": "cream",
-                    "filterId": "original"}
+DEFAULT_SETTINGS = {"totalShots": 4, "timerSeconds": 3, "template": "cream"}
 
 # ------------------------------------------------------------------ memory
 rooms = {}
@@ -422,10 +420,6 @@ def on_update_settings(data=None):
         if isinstance(template, str) and template in ALLOWED_TEMPLATES:
             settings["template"] = template
 
-        filter_id = data.get("filterId")
-        if isinstance(filter_id, str) and filter_id in ALLOWED_FILTERS:
-            settings["filterId"] = filter_id
-
         broadcast(room)
 
 
@@ -611,6 +605,9 @@ def export_final_image():
 
 
 if __name__ == "__main__":
+    # Only needed for local phone testing
+    from pyngrok import ngrok
+
     print(" * Starting ngrok tunnel...")
     public_url = ngrok.connect(5000)
     print(f" * Ngrok Tunnel URL: {public_url}")
