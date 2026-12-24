@@ -5,6 +5,9 @@ const STRIP_TEMPLATES = {
   black: { bg: "#0D0D0D", frame: "#1A1A1A", border: "#333333", text: "#F5F5F5", accent: "#D4AF37" },
 };
 
+// Max characters a user can put on their strip.
+const STRIP_TEXT_MAX = 10;
+
 // Each call to renderStrip() takes a ticket. If a newer call starts while an
 // older one is still waiting on images/fonts, the older one quietly stops, so
 // two renders can never draw over each other on the same canvas.
@@ -13,6 +16,120 @@ let renderTicket = 0;
 // Decoded images, keyed by their dataURL, so re-rendering (e.g. after placing a
 // sticker) doesn't have to decode every photo again.
 const imageCache = new Map();
+
+/* -------- strip text: cleaning + the text box card -------- */
+
+// Removes control characters and cuts to STRIP_TEXT_MAX characters.
+// Array.from counts real characters, so an emoji counts as 1, not 2.
+function cleanStripText(raw) {
+  const noControls = String(raw || "").replace(/[\u0000-\u001F\u007F]/g, "");
+  return Array.from(noControls).slice(0, STRIP_TEXT_MAX).join("").trim();
+}
+
+// Builds the text box as its own card and puts it right after the strip card,
+// so it sits between the strip and the stickers panel.
+function setupStripTextBox() {
+  const canvas = document.getElementById("strip-canvas");
+  if (!canvas || document.getElementById("strip-text-input")) return;
+
+  const style = document.createElement("style");
+  style.textContent = `
+    .strip-text-card {
+      box-sizing: border-box;
+      width: 100%;
+      margin: 24px auto 0;
+      padding: 22px 24px;
+      background: #fff;
+      border: 3px solid #111;
+      border-radius: 24px;
+      box-shadow: 6px 6px 0 #111;
+      text-align: left;
+    }
+    .strip-text-card h3 {
+      margin: 0 0 6px;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+    .strip-text-card p {
+      margin: 0 0 14px;
+      font-size: 15px;
+      opacity: 0.75;
+    }
+    .strip-text-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .strip-text-row input {
+      box-sizing: border-box;
+      flex: 1 1 auto;
+      min-width: 0;
+      padding: 12px 14px;
+      font: inherit;
+      font-weight: 700;
+      color: #111;
+      background: #fff;
+      border: 3px solid #111;
+      border-radius: 14px;
+      box-shadow: 4px 4px 0 #8b5cf6;
+      outline: none;
+    }
+    .strip-text-row input:focus {
+      box-shadow: 4px 4px 0 #ec4899;
+    }
+    .strip-text-count {
+      flex: 0 0 auto;
+      min-width: 46px;
+      font-weight: 800;
+      font-size: 14px;
+      text-align: right;
+    }
+  `;
+  document.head.appendChild(style);
+
+  const card = document.createElement("div");
+  card.className = "strip-text-card";
+  card.innerHTML = `
+    <h3>Your text</h3>
+    <p>Add up to ${STRIP_TEXT_MAX} characters to the bottom of your strip.</p>
+    <div class="strip-text-row">
+      <input id="strip-text-input" type="text" maxlength="${STRIP_TEXT_MAX}"
+             placeholder="e.g. BFFS 2026" autocomplete="off" spellcheck="false"
+             aria-label="Text for your strip">
+      <span id="strip-text-count" class="strip-text-count" aria-live="polite">0/${STRIP_TEXT_MAX}</span>
+    </div>
+  `;
+
+  // Put the card after whatever holds the canvas (the strip card).
+const holder = canvas.closest(".strip-preview-frame");
+  holder.insertAdjacentElement("afterend", card);
+
+  const input = document.getElementById("strip-text-input");
+  const counter = document.getElementById("strip-text-count");
+  let timer = null;
+
+  input.addEventListener("input", () => {
+    const length = Array.from(input.value).length;
+    counter.textContent = `${Math.min(length, STRIP_TEXT_MAX)}/${STRIP_TEXT_MAX}`;
+    state.stripText = cleanStripText(input.value);
+
+    // wait a moment after typing stops, so we don't redraw on every keystroke
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (state.template && STRIP_TEMPLATES[state.template]) {
+        renderStrip(state.template);
+      }
+    }, 150);
+  });
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", setupStripTextBox);
+} else {
+  setupStripTextBox();
+}
 
 /* -------- review screen thumbnails (no stickers here anymore) -------- */
 function renderShotThumbnails() {
@@ -90,14 +207,15 @@ function roundedRectPath(ctx, x, y, w, h, r) {
 
 // Works out every size on the sheet: one column per person, one row per shot.
 // Solo keeps the original 600px-wide strip; groups use a fixed column width.
-function stripLayout(cols, rows) {
+// The footer is taller when the strip has custom text.
+function stripLayout(cols, rows, hasText) {
   const solo = cols === 1;
   const margin = 26;
   const gap = 16;
   const slotW = solo ? 548 : 340;
   const slotH = Math.round(slotW * 0.75);
   const nameBlock = solo ? 0 : 40;   // row for the names under each column
-  const footerH = 130;
+  const footerH = hasText ? 150 : 130;
   const gridH = rows * slotH + (rows - 1) * gap;
   const W = margin * 2 + cols * slotW + (cols - 1) * gap;
   const H = margin + gridH + nameBlock + footerH + margin;
@@ -109,8 +227,8 @@ function stripLayout(cols, rows) {
 function applyStripDisplaySize(canvas, cols) {
   const exportWrap = document.querySelector(".export-wrap");
   if (cols === 1) {
-    canvas.style.width = "";
-    canvas.style.maxWidth = "";
+    canvas.style.width = "min(260px, 70vw)";
+    canvas.style.maxWidth = "none";
     if (exportWrap) exportWrap.style.maxWidth = "";
   } else {
     const target = Math.min(1000, window.innerWidth - 40);
@@ -134,7 +252,9 @@ async function renderStrip(templateId) {
   const theme = STRIP_TEMPLATES[templateId];
   const canvas = document.getElementById("strip-canvas");
   const ctx = canvas.getContext("2d");
-  const L = stripLayout(cols, rows);
+  const stripText = cleanStripText(state.stripText);
+  const hasText = stripText.length > 0;
+  const L = stripLayout(cols, rows, hasText);
 
   // Load every photo on the sheet before touching the canvas.
   const allShots = [];
@@ -148,6 +268,7 @@ async function renderStrip(templateId) {
 
   ctx.fillStyle = theme.bg;
   ctx.fillRect(0, 0, L.W, L.H);
+  if (theme.art) { ctx.save(); theme.art(ctx, L.W, L.H); ctx.restore(); }
 
   // photo grid: column = person, row = shot number
   people.forEach((person, c) => {
@@ -209,16 +330,41 @@ async function renderStrip(templateId) {
   ctx.fillStyle = theme.text;
   ctx.textAlign = "center";
   ctx.textBaseline = "alphabetic";
-  ctx.font = "italic 600 30px 'Cormorant Garamond', serif";
-  ctx.fillText("shutter & strip", L.W / 2, bandY + 62);
+  
+if (theme.art) {
+  ctx.save();
+  ctx.fillStyle = theme.frame;
+  roundedRectPath(ctx, L.margin, bandY + 18, L.W - L.margin * 2, L.footerH - 18, 14);
+  ctx.fill();
+  ctx.restore();
+}
+  // 1) the user's own text (only when they typed something)
+  if (hasText) {
+    ctx.save();
+    let size = 34;
+    ctx.font = `800 ${size}px 'Nunito', sans-serif`;
+    if ("letterSpacing" in ctx) ctx.letterSpacing = "1px";
+    // safety net: shrink the text if it would ever run past the margins
+    while (size > 16 && ctx.measureText(stripText).width > L.W - L.margin * 2) {
+      size -= 2;
+      ctx.font = `800 ${size}px 'Nunito', sans-serif`;
+    }
+    ctx.fillText(stripText, L.W / 2, bandY + 64);
+    ctx.restore();
+  }
 
+  // 2) the date
   const dateStr = new Date().toLocaleDateString(undefined, {
     year: "numeric", month: "short", day: "numeric",
   });
   ctx.font = "600 13px 'Nunito', sans-serif";
   ctx.globalAlpha = 0.75;
-  ctx.fillText(dateStr, L.W / 2, bandY + 90);
+  ctx.fillText(dateStr, L.W / 2, bandY + (hasText ? 90 : 56));
   ctx.globalAlpha = 1;
+
+  // 3) the "teytals" watermark, always at the very bottom
+  ctx.font = "italic 600 28px 'Cormorant Garamond', serif";
+  ctx.fillText("teytals", L.W / 2, bandY + (hasText ? 130 : 98));
 
   // stickers go last so they sit on top of everything, anywhere on the sheet
   ctx.save();
@@ -238,7 +384,7 @@ function setActiveTemplateSwatch(templateId) {
 }
 
 /* ==========================================================
-   DEV TOOL — delete this block once real rooms work.
+   DEV TOOL - delete this block once real rooms work.
    In the browser console, type:  fakeBooth(6)
    It fills the booth with n fake people and jumps to the export screen.
    Reset with:  resetSession()  then refresh the page.

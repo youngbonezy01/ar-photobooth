@@ -547,55 +547,37 @@ function renderLobbySettings() {
     : "Only the host can change these.";
 
   const startBtn = document.getElementById("btn-start-booth");
-
-
-  // Add this helper function to your JS file
-function sanitizeInput(input) {
-    if (typeof input !== 'string') return '';
-    return input
-        .replace(/<[^>]*>/g, '') // Strip ANY HTML tags (e.g., <script>)
-        .replace(/[^\w\s\-']/g, '') // Optional: Only allow letters, numbers, spaces, hyphens, apostrophes
-        .trim()
-        .substring(0, 14); // Enforce the 14-character limit matching your backend NAME_MAX
+  startBtn.hidden = !isHost();
+  startBtn.disabled = room.started;
 }
 
-// Example of how to use it when creating/joining a room:
-const rawName = document.getElementById('nameInput').value;
-const safeName = sanitizeInput(rawName);
+/* -------------------------------------------------- buttons */
 
-// Now send 'safeName' to the server via socket.emit
-socket.emit('create_room', { name: safeName });
+document.getElementById("btn-create-booth").addEventListener("click", createBooth);
+document.getElementById("btn-join-booth").addEventListener("click", joinBooth);
+document.getElementById("btn-leave-booth").addEventListener("click", leaveBooth);
+document.getElementById("btn-leave-waiting").addEventListener("click", () => abortToStart(""));
+document.getElementById("btn-start-booth").addEventListener("click", startBooth);
 
+document.getElementById("btn-copy-code").addEventListener("click", (e) => copyText(room.code, e.currentTarget));
+document.getElementById("btn-copy-link").addEventListener("click", (e) => copyText(inviteLink(), e.currentTarget));
 
+document.getElementById("lobby-shot-minus").addEventListener("click", () => {
+  if (room.settings) sendSettings({ totalShots: room.settings.totalShots - 1 });
+});
+document.getElementById("lobby-shot-plus").addEventListener("click", () => {
+  if (room.settings) sendSettings({ totalShots: room.settings.totalShots + 1 });
+});
+document.querySelectorAll(".lobby-chip").forEach((chip) => {
+  chip.addEventListener("click", () => sendSettings({ timerSeconds: parseInt(chip.dataset.timer, 10) }));
+});
+document.querySelectorAll(".lobby-swatch").forEach((sw) => {
+  sw.addEventListener("click", () => sendSettings({ template: sw.dataset.template }));
+});
 
-async function uploadFinalSheet(canvasElement) {
-    // 1. Get the base64 data from your canvas (this matches SHOT_MAGIC)
-    const imageData = canvasElement.toDataURL('image/jpeg', 0.9);
+const joinInput = document.getElementById("join-code");
+joinInput.addEventListener("input", () => { joinInput.value = formatCode(joinInput.value); });
 
-    // 2. Show a loading state to the user
-    console.log("Uploading secure photo...");
-
-    try {
-        const response = await fetch('/export_final_image', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({ image_data: imageData })
-        });
-
-        const result = await response.json();
-
-        if (response.ok) {
-            console.log("Success! Image URL:", result.image_url);
-            // TODO: Show the result.image_url to the user or trigger a download
-            window.open(result.image_url, '_blank'); 
-        } else {
-            console.error("Upload failed:", result.error);
-            alert("Sorry, there was an error saving your photo.");
-        }
-    } catch (error) {
-        console.error("Network error:", error);
-        alert("Network error. Please try again.");
-    }
-}
+// Opening an invite link fills in the code for you
+const inviteCode = new URLSearchParams(location.search).get("join");
+if (inviteCode) joinInput.value = formatCode(inviteCode);

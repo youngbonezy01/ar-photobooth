@@ -4,33 +4,36 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/logo.png') }}">
-<title>Shutter & Strip — Photobooth</title>
+<title>Teytals Photobooth</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,500&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- Space Grotesk + Space Mono = the new interface fonts.
+     Cormorant Garamond + Nunito are kept on purpose: strip.js draws the photo strip
+     canvas with them, and the strips are not part of this redesign. -->
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,500&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/room.css') }}">
-
+<style>
+  .strip-preview-frame{ flex-direction: column !important; align-items: center !important; }
+  #strip-canvas{ width: min(420px, 80vw) !important; max-width: none !important; }
+  @media print{ #strip-canvas{ width: auto !important; max-width: 100% !important; } }
+</style>
 </head>
 <body>
 
 <div class="logo-container">
-<img src="{{ url_for('static', filename='images/logo.png') }}" 
-     alt="Shutter & Strip Logo" 
-     class="site-logo" 
-     style="width: 60px; height: 60px; border-radius: 50%; display: block;">
+<img src="{{ url_for('static', filename='images/logo.png') }}" alt="Teytals Logo" class="site-logo">
+<span class="logo-text">Teytals</span>
 </div>
-
-<div class="grain-overlay"></div>
 
 <!-- ===================== SCREEN: START ===================== -->
 <section id="screen-start" class="screen active">
   <div class="start-wrap">
-    <h1 class="hero-title">Strike a pose.<br>Take the strip home.</h1>
+    <h1 class="hero-title">Strike a pose.<br><span class="hl">Take the strip home.</span></h1>
     <p class="hero-sub">A little photobooth for your browser — pick a filter, take a few shots, and walk away with a strip you can print or keep.</p>
 
-    <div class="glass-card setup-card">
+    <div class="nb-card setup-card">
       <div class="preview-container">
-        <div id="ar-props-container-preview" class="ar-props-container"></div>
         <video id="preview-video" autoplay playsinline muted></video>
         <canvas id="ar-overlay-preview"></canvas>
       </div>
@@ -62,33 +65,30 @@
 
       <div class="setup-row setup-row--col">
         <label class="setup-label">AR Effects</label>
-        <div class="effects-grid" style="display: flex; gap: 10px; flex-wrap: wrap;">
-          <label style="display: flex; align-items: center; gap: 5px; cursor: pointer;">
+        <!-- ar-effects.js looks for the LAST ".effect-toggle", then its <label>'s parent,
+             and mounts the "+ Sticker" tray right after that parent. Keep this nesting. -->
+        <div class="effects-grid">
+          <label class="effect-option">
             <input type="checkbox" class="effect-toggle" data-effect="noli"> Noli
           </label>
-          <label style="display: flex; align-items: center; gap: 5px; cursor: pointer;">
+          <label class="effect-option">
             <input type="checkbox" class="effect-toggle" data-effect="sunglasses"> Sunglasses
           </label>
-          <label style="display: flex; align-items: center; gap: 5px; cursor: pointer;">
+          <label class="effect-option">
             <input type="checkbox" class="effect-toggle" data-effect="hat"> Hat
           </label>
-          <label style="display: flex; align-items: center; gap: 5px; cursor: pointer;">
+          <label class="effect-option">
             <input type="checkbox" class="effect-toggle" data-effect="hearts"> Hearts
           </label>
         </div>
       </div>
-
-      <button id="magic-props-btn" class="magic-toggle-btn" onclick="toggleMagicProps()">
-        <span class="icon">✨</span>
-        <span class="text">Ambient Magic: OFF</span>
-      </button>
 
       <button type="button" class="btn-primary" id="btn-start-capture">Start</button>
       <p class="setup-note" id="camera-error" hidden>We couldn't reach your camera. Check your browser's camera permission and try again.</p>
     </div>
 
     <!-- booth with friends -->
-    <div class="glass-card friends-card">
+    <div class="nb-card friends-card">
       <h2 class="friends-title">Booth with friends</h2>
       <p class="friends-sub">Make a booth and share the code, or join one. Up to 6 people, one strip each.</p>
 
@@ -114,7 +114,7 @@
     <p class="eyebrow">your booth</p>
     <h2 class="section-title">Waiting for friends</h2>
 
-    <div class="glass-card lobby-card">
+    <div class="nb-card lobby-card">
       <label class="setup-label">Booth code</label>
       <div class="code-display" id="lobby-code">----</div>
       <div class="code-actions">
@@ -123,13 +123,13 @@
       </div>
     </div>
 
-    <div class="glass-card lobby-card">
+    <div class="nb-card lobby-card">
       <label class="setup-label">In the booth <span class="people-count" id="people-count"></span></label>
       <ul class="member-list" id="member-list"></ul>
     </div>
 
     <!-- host settings (guests see the same values, read-only) -->
-    <div class="glass-card lobby-card" id="lobby-settings">
+    <div class="nb-card lobby-card" id="lobby-settings">
       <label class="setup-label">Booth settings</label>
 
       <div class="setup-row">
@@ -179,7 +179,7 @@
     <p class="eyebrow">nice shots</p>
     <h2 class="section-title">Waiting for everyone…</h2>
 
-    <div class="glass-card lobby-card">
+    <div class="nb-card lobby-card">
       <p class="waiting-count" id="waiting-count">0 of 0 finished</p>
       <ul class="member-list" id="waiting-list"></ul>
     </div>
@@ -196,7 +196,6 @@
 <section id="screen-capture" class="screen">
   <div class="capture-wrap">
     <div class="capture-stage">
-      <div id="ar-props-container-capture" class="ar-props-container"></div>
       <video id="camera-feed" autoplay playsinline muted></video>
       <canvas id="ar-overlay-capture"></canvas>
       <canvas id="capture-canvas" hidden></canvas>
@@ -223,7 +222,7 @@
 
     <div class="shots-strip" id="shots-strip"></div>
 
-    <div class="glass-card template-card">
+    <div class="nb-card template-card">
       <label class="setup-label">Strip style</label>
       <div class="template-grid" id="template-grid">
         <button type="button" class="template-swatch" data-template="cream" style="--swatch-bg:#FBF6EF;--swatch-accent:#C9A227;"></button>
@@ -253,7 +252,7 @@
       </div>
     </div>
 
-    <div class="glass-card sticker-card">
+    <div class="nb-card sticker-card">
       <label class="setup-label">Stickers</label>
       <p class="sticker-hint">Pick one, then tap anywhere on the strip above to place it.</p>
       <div class="sticker-grid" id="sticker-grid"></div>
@@ -275,11 +274,12 @@
 <script src="{{ url_for('static', filename='js/stickers.js') }}"></script>
 <script src="{{ url_for('static', filename='js/camera.js') }}"></script>
 <script src="{{ url_for('static', filename='js/strip.js') }}"></script>
+<script src="{{ url_for('static', filename='js/strip-designs.js') }}"></script>
+<script src="{{ url_for('static', filename='js/strip-preview.js') }}"></script>
 <script src="{{ url_for('static', filename='js/export.js') }}"></script>
 <script src="{{ url_for('static', filename='js/ar-effects.js') }}"></script>
 <script src="{{ url_for('static', filename='js/app.js') }}"></script>
 <script src="{{ url_for('static', filename='js/room.js') }}"></script>
-<script src="{{ url_for('static', filename='js/ai-props.js') }}"></script>
 
 </body>
 </html>

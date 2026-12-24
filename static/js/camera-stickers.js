@@ -149,48 +149,47 @@ function drawSticker(ctx, bitmap, cx, cy, width, angle) {
 
 const CSS = `
 .sticker-dock{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:50;width:min(96vw,520px);
-  font:14px system-ui,sans-serif;color:#fff}
+  font:600 14px 'Space Grotesk',system-ui,sans-serif;color:var(--ink,#111)}
 .sticker-dock *{box-sizing:border-box}
-.sd-tray{display:flex;align-items:center;gap:8px;background:rgba(20,20,30,.78);backdrop-filter:blur(8px);
-  padding:8px;border-radius:14px}
-.sd-add{flex:none;border:0;border-radius:10px;padding:10px 12px;background:#ff5fa2;color:#fff;font-weight:600;cursor:pointer}
-.sd-list{display:flex;gap:8px;overflow-x:auto;flex:1;padding:2px}
-.sd-item{position:relative;flex:none;width:52px;height:52px;border-radius:10px;background:rgba(255,255,255,.12);
-  border:2px solid transparent;cursor:pointer}
-.sd-item.on{border-color:#ff5fa2}
-.sd-item img{width:100%;height:100%;object-fit:contain;border-radius:8px;pointer-events:none}
-.sd-item button{position:absolute;width:20px;height:20px;border:0;border-radius:50%;background:#222;color:#fff;
-  font-size:11px;line-height:20px;padding:0;cursor:pointer}
-.sd-edit{top:-6px;left:-6px}
-.sd-del{top:-6px;right:-6px}
-.sd-editor{margin-top:8px;background:rgba(20,20,30,.88);backdrop-filter:blur(8px);padding:12px;border-radius:14px}
-.sd-row{display:flex;align-items:center;gap:10px;margin-bottom:8px}
-.sd-row label{width:56px;flex:none}
+.sd-tray{display:flex;align-items:center;gap:10px;background:var(--paper,#fff);border:3px solid var(--ink,#111);
+  box-shadow:4px 4px 0 var(--ink,#111);padding:8px;border-radius:12px}
+.sd-add{flex:none;display:inline-flex;align-items:center;gap:8px;border:3px solid var(--ink,#111);border-radius:10px;
+  padding:8px 14px 8px 8px;background:var(--pink,#FF5FB7);color:var(--ink,#111);font:inherit;font-weight:700;cursor:pointer;
+  box-shadow:3px 3px 0 var(--ink,#111);transition:transform .1s ease,box-shadow .1s ease}
+.sd-add .sd-plus{display:inline-grid;place-items:center;width:22px;height:22px;border:2px solid var(--ink,#111);border-radius:6px;
+  background:var(--purple,#8B5CF6);color:#fff;font-weight:700;line-height:1}
+.sd-add:hover{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink,#111)}
+.sd-add:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--ink,#111)}
+.sd-list{display:flex;gap:10px;overflow-x:auto;flex:1;padding:4px 6px 6px 2px}
+.sd-item{position:relative;flex:none;width:52px;height:52px;border-radius:10px;background:var(--paper,#fff);
+  border:3px solid var(--ink,#111);cursor:pointer;box-shadow:3px 3px 0 var(--ink,#111)}
+.sd-item.on{background:var(--purple-soft,#E9DDFF);box-shadow:3px 3px 0 var(--purple,#8B5CF6)}
+.sd-item img{width:100%;height:100%;object-fit:contain;border-radius:6px;pointer-events:none}
+.sd-item button{position:absolute;width:22px;height:22px;border:2px solid var(--ink,#111);border-radius:50%;
+  color:var(--ink,#111);font-size:11px;font-weight:700;line-height:18px;padding:0;cursor:pointer}
+.sd-edit{top:-8px;left:-8px;background:var(--purple-soft,#E9DDFF)}
+.sd-del{top:-8px;right:-8px;background:var(--pink,#FF5FB7)}
+.sd-editor{margin-top:12px;background:var(--paper,#fff);color:var(--ink,#111);border:3px solid var(--ink,#111);
+  box-shadow:4px 4px 0 var(--ink,#111);padding:14px;border-radius:12px}
+.sd-row{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.sd-row label{width:56px;flex:none;font-weight:700;text-transform:uppercase;font-size:11px;letter-spacing:.08em}
 .sd-row select,.sd-row input[type=range]{flex:1;min-width:0}
-.sd-row select{padding:6px;border-radius:8px}
-.sd-hint{font-size:12px;opacity:.8}
-.sd-actions{display:flex;gap:8px;margin-bottom:0}
-.sd-actions button{flex:1;border:0;border-radius:10px;padding:10px;font-weight:600;cursor:pointer}
-.sd-bg{background:#3a3a4c;color:#fff}
-.sd-done{background:#ff5fa2;color:#fff}
-.sd-status{font-size:12px;margin-top:8px;min-height:1em;opacity:.9}
-.sticker-dock--inline{position:static;left:auto;bottom:auto;transform:none;width:100%;margin-top:8px;font:inherit;color:#5b4a4a}
-.sticker-dock--inline .sd-tray{background:transparent;backdrop-filter:none;padding:0}
-.sticker-dock--inline .sd-add{display:inline-flex;align-items:center;gap:6px;background:linear-gradient(135deg,#d9829f,#b8527a);
-  color:#fff;border:0;border-radius:999px;padding:6px 14px 6px 6px;font:inherit;font-size:.85em;font-weight:700;
-  box-shadow:0 3px 10px rgba(184,82,122,.35);transition:transform .15s ease,box-shadow .15s ease}
-.sticker-dock--inline .sd-add .sd-plus{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;
-  background:rgba(255,255,255,.3);font-weight:800;line-height:1;transition:transform .25s ease}
-.sticker-dock--inline .sd-add:hover{transform:translateY(-1px);box-shadow:0 5px 14px rgba(184,82,122,.45)}
-.sticker-dock--inline .sd-add:hover .sd-plus{transform:rotate(90deg)}
-.sticker-dock--inline .sd-add:active{transform:scale(.95)}
-.sticker-dock--inline .sd-item{background:rgba(0,0,0,.05);width:44px;height:44px}
-.sticker-dock--inline .sd-item button{background:#6b5a58}
-.sticker-dock--inline .sd-editor{background:#fdfbf8;color:#5b4a4a;border:1px solid rgba(0,0,0,.08);
-  box-shadow:0 6px 18px rgba(0,0,0,.06);backdrop-filter:none}
-.sticker-dock--inline .sd-row input[type=range]{accent-color:#b8527a}
-.sticker-dock--inline .sd-bg{background:#efe6e0;color:#6b5a58}
-.sticker-dock--inline .sd-done{background:linear-gradient(135deg,#b8527a,#7d1f2e);color:#fff}
+.sd-row select{padding:7px;border:3px solid var(--ink,#111);border-radius:8px;background:var(--paper,#fff);
+  font:inherit;font-weight:600;color:var(--ink,#111)}
+.sd-row input[type=range]{accent-color:var(--purple,#8B5CF6)}
+.sd-hint{font-size:12px;font-weight:500;color:var(--ink-soft,#4A3B55);line-height:1.4}
+.sd-actions{display:flex;gap:10px;margin-bottom:0}
+.sd-actions button{flex:1;border:3px solid var(--ink,#111);border-radius:10px;padding:10px;font:inherit;font-weight:700;
+  cursor:pointer;box-shadow:3px 3px 0 var(--ink,#111);transition:transform .1s ease,box-shadow .1s ease;color:var(--ink,#111)}
+.sd-actions button:hover:not(:disabled){transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink,#111)}
+.sd-actions button:active:not(:disabled){transform:translate(3px,3px);box-shadow:0 0 0 var(--ink,#111)}
+.sd-actions button:disabled{opacity:.5;cursor:not-allowed}
+.sd-bg{background:var(--purple-soft,#E9DDFF)}
+.sd-done{background:var(--pink,#FF5FB7)}
+.sd-status{font-size:12px;font-weight:600;margin-top:10px;min-height:1em}
+.sticker-dock--inline{position:static;left:auto;bottom:auto;transform:none;width:100%;margin-top:16px}
+.sticker-dock--inline .sd-tray{background:transparent;border:0;box-shadow:none;padding:0}
+.sticker-dock--inline .sd-item{width:46px;height:46px}
 `;
 
 /* ---------- the manager ---------- */

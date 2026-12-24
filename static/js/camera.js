@@ -16,16 +16,6 @@ function cancelCapture() { captureRunId++; }
 
 // If Ambient Magic is switched ON (its state lives in ai-props.js), restart the
 // scene detection on whichever video is now showing.
-function resumeMagicProps(videoElement) {
-  try {
-    if (isMagicPropsEnabled) {
-      currentMood = "";                 // force props to respawn on the next scan
-      startSceneDetection(videoElement);
-    }
-  } catch (e) {
-    // ai-props.js not ready yet, safe to ignore
-  }
-}
 
 // 👇 Start the preview on page load
 async function startPreviewCamera() {
@@ -43,7 +33,6 @@ async function startPreviewCamera() {
       const previewCanvas = document.getElementById("ar-overlay-preview");
       if (previewCanvas) startARLoop(previewVideo, previewCanvas);
 
-      resumeMagicProps(previewVideo);
     }
     document.getElementById("camera-error").hidden = true;
   } catch (err) {
@@ -69,8 +58,6 @@ async function startCamera() {
     const captureCanvasAR = document.getElementById("ar-overlay-capture");
     if (captureCanvasAR) startARLoop(video, captureCanvasAR);
 
-    resumeMagicProps(video);
-
     document.getElementById("camera-error").hidden = true;
     return true;
   } catch (err) {
@@ -86,7 +73,6 @@ function stopCamera() {
     mediaStream.getTracks().forEach((t) => t.stop());
     mediaStream = null;
   }
-  stopSceneDetection();
 }
 
 // 👇 Apply filter to BOTH the preview and the capture video
@@ -215,7 +201,7 @@ function flashShutter() {
   });
 }
 
-// Grabs ONE frame from the camera (filter + AR baked in).
+// Grabs ONE frame from the camera. The filter applies to the video, not to AR effects.
 function captureFrame() {
   const w = video.videoWidth || 960;
   const h = video.videoHeight || 720;
@@ -232,10 +218,13 @@ function captureFrame() {
 
   const arCanvas = document.getElementById("ar-overlay-capture");
   if (arCanvas) {
+    ctx.filter = "none"; // filter the camera only, so effects keep their colors
     ctx.drawImage(arCanvas, 0, 0, w, h);
   }
 
   ctx.restore();
+  drawFilterEffect(ctx, w, h);   // add this line
+
 
   return captureCanvas.toDataURL("image/jpeg", 0.92);
 }
