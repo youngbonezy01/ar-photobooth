@@ -21,7 +21,6 @@ const room = {
 };
 
 const TIMER_CHOICES = [3, 5, 10];
-const TEMPLATE_CHOICES = ["cream", "pink", "red", "black"];
 
 // Photos are shrunk before upload: a 6-person booth is 36 photos
 const SHARE_W = 480;
@@ -330,7 +329,9 @@ function applyBoothSettings(s) {
     state.totalShots = Math.max(MIN_SHOTS, Math.min(MAX_SHOTS, s.totalShots));
   }
   if (TIMER_CHOICES.includes(s.timerSeconds)) state.timerSeconds = s.timerSeconds;
-  if (TEMPLATE_CHOICES.includes(s.template)) state.template = s.template;
+  if (Object.hasOwn(STRIP_TEMPLATES, s.template)) state.template = s.template;
+  if (FILTERS.some((f) => f.id === s.filterId)) state.filterId = s.filterId;
+  buildFilterGrid();
 
   updateStepperUI();
   document.querySelectorAll(".timer-chip").forEach((c) => {
@@ -537,6 +538,10 @@ function renderLobbySettings() {
     chip.classList.toggle("active", parseInt(chip.dataset.timer, 10) === s.timerSeconds);
     chip.disabled = !editable;
   });
+  document.querySelectorAll("#lobby-filter-grid .filter-chip").forEach((chip) => {
+    chip.classList.toggle("active", chip.dataset.filterId === s.filterId);
+    chip.disabled = !editable;
+  });
   document.querySelectorAll(".lobby-swatch").forEach((sw) => {
     sw.classList.toggle("active", sw.dataset.template === s.template);
     sw.disabled = !editable;
@@ -550,6 +555,42 @@ function renderLobbySettings() {
   startBtn.hidden = !isHost();
   startBtn.disabled = room.started;
 }
+
+/* -------------------------------------------------- lobby pickers */
+
+// Built from the same lists as the solo screens, so new filters and strip
+// styles show up here too (and index.html doesn't need to change).
+(function buildLobbyPickers() {
+  const swatches = document.getElementById("lobby-template-grid");
+  swatches.innerHTML = "";
+  document.querySelectorAll("#template-grid .template-swatch").forEach((source) => {
+    const sw = source.cloneNode(false);
+    sw.className = "lobby-swatch";
+    sw.type = "button";
+    sw.setAttribute("aria-label", source.title || source.dataset.template);
+    swatches.appendChild(sw);
+  });
+
+  const row = document.createElement("div");
+  row.className = "setup-row setup-row--col";
+  const label = document.createElement("label");
+  label.className = "setup-label";
+  label.textContent = "Filter";
+  const grid = document.createElement("div");
+  grid.className = "filter-grid";
+  grid.id = "lobby-filter-grid";
+  FILTERS.forEach((f) => {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "filter-chip";
+    chip.textContent = f.label;
+    chip.dataset.filterId = f.id;
+    chip.addEventListener("click", () => sendSettings({ filterId: f.id }));
+    grid.appendChild(chip);
+  });
+  row.append(label, grid);
+  document.getElementById("lobby-note").before(row);
+})();
 
 /* -------------------------------------------------- buttons */
 

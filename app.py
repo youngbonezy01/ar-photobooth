@@ -54,7 +54,12 @@ MAX_FAILED_JOINS = 8
 MIN_SHOTS = 3
 MAX_SHOTS = 6
 ALLOWED_TIMERS = (3, 5, 10)
-ALLOWED_TEMPLATES = ("cream", "pink", "red", "black")
+ALLOWED_TEMPLATES = ("cream", "pink", "red", "black",
+                     "film", "leopard", "stars", "y2k", "retro", "sunburst")
+# Keep in step with the ids in static/js/filters.js
+ALLOWED_FILTERS = ("original", "bw", "sepia", "warm", "cool", "contrast", "soft", "rosy",
+                   "golden", "noir", "faded", "dreamy", "glare", "vhs", "aesthetic",
+                   "grainy", "disposable", "y2k", "peach", "exposure")
 START_DELAY_SECONDS = 3
 READY_TIMEOUT_SECONDS = 25
 
@@ -68,7 +73,8 @@ BASE64_BODY = re.compile(r"[A-Za-z0-9+/=]+")
 
 CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 
-DEFAULT_SETTINGS = {"totalShots": 4, "timerSeconds": 3, "template": "cream"}
+DEFAULT_SETTINGS = {"totalShots": 4, "timerSeconds": 3, "template": "cream",
+                    "filterId": "original"}
 
 # ------------------------------------------------------------------ memory
 rooms = {}
@@ -415,6 +421,10 @@ def on_update_settings(data=None):
         template = data.get("template")
         if isinstance(template, str) and template in ALLOWED_TEMPLATES:
             settings["template"] = template
+
+        filter_id = data.get("filterId")
+        if isinstance(filter_id, str) and filter_id in ALLOWED_FILTERS:
+            settings["filterId"] = filter_id
 
         broadcast(room)
 
