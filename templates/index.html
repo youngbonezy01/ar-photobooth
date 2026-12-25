@@ -14,7 +14,7 @@
      Cormorant Garamond + Nunito are kept on purpose: strip.js draws the photo strip
      canvas with them, and the strips are not part of this redesign. -->
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,500&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/main.css', v=3) }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/room.css') }}">
 <style>
   .strip-preview-frame{ flex-direction: column !important; align-items: center !important; }
@@ -40,7 +40,7 @@
         <video id="preview-video" autoplay playsinline muted></video>
         <canvas id="ar-overlay-preview"></canvas>
       </div>
-      <button type="button" class="btn-secondary flip-cam" hidden>Switch camera</button>
+      <button type="button" class="btn-secondary flip-cam">Switch camera</button>
 
       <div class="setup-row">
         <label class="setup-label">Number of shots</label>
@@ -213,7 +213,7 @@
 
     <div class="capture-controls">
       <p class="capture-hint" id="capture-hint">Get ready — shot <span id="current-shot">1</span> of <span id="total-shots">4</span></p>
-      <button type="button" class="btn-secondary flip-cam" hidden>Switch camera</button>
+      <button type="button" class="btn-secondary flip-cam">Switch camera</button>
       <button type="button" class="btn-secondary" id="btn-cancel-capture">Cancel</button>
     </div>
   </div>
@@ -277,7 +277,7 @@
 <script src="{{ url_for('static', filename='js/state.js') }}"></script>
 <script src="{{ url_for('static', filename='js/filters.js') }}"></script>
 <script src="{{ url_for('static', filename='js/stickers.js') }}"></script>
-<script src="{{ url_for('static', filename='js/camera.js') }}"></script>
+<script src="{{ url_for('static', filename='js/camera.js', v=3) }}"></script>
 <script src="{{ url_for('static', filename='js/strip.js') }}"></script>
 <script src="{{ url_for('static', filename='js/strip-designs.js') }}"></script>
 <script src="{{ url_for('static', filename='js/strip-preview.js') }}"></script>

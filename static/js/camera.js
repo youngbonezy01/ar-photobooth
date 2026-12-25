@@ -53,7 +53,6 @@ function showStream(videoEl, canvasId) {
   applyLiveFilter();
   const canvas = document.getElementById(canvasId);
   if (canvas) startARLoop(videoEl, canvas);
-  updateFlipButtons();
 }
 
 async function startPreviewCamera() {
@@ -98,17 +97,21 @@ async function getCameras() {
   return devices.filter((d) => d.kind === "videoinput");
 }
 
-// The button only shows when there is more than one camera
-async function updateFlipButtons() {
-  const many = (await getCameras()).length > 1;
-  document.querySelectorAll(".flip-cam").forEach((b) => { b.hidden = !many; });
+// Tells the person why nothing changed, then puts the label back
+function flipMessage(text) {
+  document.querySelectorAll(".flip-cam").forEach((b) => {
+    b.textContent = text;
+    setTimeout(() => { b.textContent = "Switch camera"; }, 2000);
+  });
 }
 
 async function switchCamera() {
-  if (cameraSwitching || !mediaStream) return;
+  if (cameraSwitching) return;
+  if (!mediaStream) return flipMessage("Camera not ready");
   cameraSwitching = (async () => {
     const settings = mediaStream.getVideoTracks()[0].getSettings();
     const cameras = await getCameras();
+    if (!settings.facingMode && cameras.length < 2) return flipMessage("Only one camera found");
     const oldFacing = cameraFacing;
     stopCamera(); // phones need the old camera closed before opening the other
     try {
@@ -125,6 +128,7 @@ async function switchCamera() {
     } catch (err) {
       console.error("Could not switch camera:", err);
       cameraFacing = oldFacing;
+      flipMessage("Could not switch");
     }
     const capturing = document.getElementById("screen-capture").classList.contains("active");
     await (capturing ? startCamera() : startPreviewCamera());

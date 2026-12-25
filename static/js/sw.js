@@ -1,4 +1,4 @@
-const CACHE = 'teytals-v1';
+const CACHE = 'teytals-v2';
 const FILES = [
   "/",
   "/static/manifest.webmanifest",
@@ -55,7 +55,7 @@ async function save(request, res) {
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
-  event.waitUntil(Promise.allSettled(FILES.map((f) => fetch(f).then((res) => save(f, res)))));
+  event.waitUntil(Promise.allSettled(FILES.map((f) => fetch(f, { cache: 'reload' }).then((res) => save(f, res)))));
 });
 
 self.addEventListener('activate', (event) => {
@@ -84,7 +84,8 @@ self.addEventListener('fetch', (event) => {
 
   event.respondWith((async () => {
     const hit = await caches.match(req, { ignoreSearch: true });
-    const network = fetch(req).then((res) => save(req, res));
+    // 'no-cache' = ask the server if the file changed instead of trusting the 1-hour browser copy
+    const network = fetch(req, { cache: 'no-cache' }).then((res) => save(req, res));
     if (!hit) return network;
     const slow = new Promise((resolve) => setTimeout(() => resolve(hit), 4000));
     return Promise.race([network.then((res) => (res.ok ? res : hit)).catch(() => hit), slow]);
