@@ -82,6 +82,7 @@ images.hearts.onerror = () => console.error("❌ Cannot find hearts.png! Is it i
 // IMPORTANT: remove the old vision_bundle.js <script> tag from index.html —
 // it will keep throwing that SyntaxError otherwise.
 async function initializeMediaPipe() {
+  setEffectsLoading(true);
   try {
     // Import the package ROOT (no filename) — jsDelivr resolves this to the
     // correct ESM entry point automatically. There is no "vision_bundle.mjs"
@@ -117,11 +118,40 @@ async function initializeMediaPipe() {
     });
 
     console.log("✅ MediaPipe HandLandmarker loaded!");
+
+    // Warm up: the very first detection is the slow one, so do it now on a
+    // blank picture instead of freezing when a sticker is first ticked.
+    const blank = document.createElement("canvas");
+    blank.width = blank.height = 256;
+    faceLandmarker.detectForVideo(blank, performance.now());
+    handLandmarker.detectForVideo(blank, performance.now());
   } catch (error) {
     // If this logs a 404 or CORS error instead of the SyntaxError from before,
     // it means the import worked and this is a separate network/CDN issue.
     console.error("❌ MediaPipe error:", error);
+    showEffectsStatus("Effects could not load. Check your internet and reload.");
+    return;
   }
+  setEffectsLoading(false);
+}
+
+// Small message under the AR Effects checkboxes
+function showEffectsStatus(text) {
+  let status = document.getElementById("effects-status");
+  if (!status) {
+    const toggle = document.querySelector(".effect-toggle");
+    if (!toggle) return;
+    status = document.createElement("p");
+    status.id = "effects-status";
+    (toggle.closest("label") || toggle).parentElement.insertAdjacentElement("afterend", status);
+  }
+  status.textContent = text;
+}
+
+// Checkboxes stay greyed out until face and hand tracking are ready
+function setEffectsLoading(loading) {
+  document.querySelectorAll(".effect-toggle").forEach(t => { t.disabled = loading; });
+  showEffectsStatus(loading ? "Loading effects, please wait..." : "");
 }
 
 // 3. AR Loop
@@ -143,15 +173,24 @@ function startARLoop(videoElement, canvasElement) {
   const ctx = canvasElement.getContext("2d");
   console.log("🎬 AR Loop started!");
 
+  // Tracking is heavy, so run it about 15 times a second and reuse the last result
+  const DETECT_EVERY_MS = 66;
+  let lastDetect = 0;
+  let lastFace = [];
+  let lastHands = { landmarks: [] };
+
   function detectAndDraw() {
     if (videoElement.readyState >= 2 && videoElement.videoWidth > 0) {
-      canvasElement.width = videoElement.videoWidth;
-      canvasElement.height = videoElement.videoHeight;
+      // Resizing a canvas is expensive, so only do it when the size changes
+      if (canvasElement.width !== videoElement.videoWidth) canvasElement.width = videoElement.videoWidth;
+      if (canvasElement.height !== videoElement.videoHeight) canvasElement.height = videoElement.videoHeight;
       ctx.clearRect(0, 0, canvasElement.width, canvasElement.height);
 
       const now = performance.now();
       let faceLandmarks = [];
       let handLandmarks = [];
+      const detectNow = now - lastDetect >= DETECT_EVERY_MS;
+      if (detectNow) lastDetect = now;
 
       try {
         // Face tracking runs if any face effect is on, or if an uploaded
@@ -160,8 +199,8 @@ function startARLoop(videoElement, canvasElement) {
           activeEffects.hat || activeEffects.sunglasses || activeEffects.hearts ||
           (cameraStickers && cameraStickers.needsFace());
         if (faceLandmarker && needFace) {
-          const faceResults = faceLandmarker.detectForVideo(videoElement, now);
-          faceLandmarks = faceResults.faceLandmarks || [];
+          if (detectNow) lastFace = faceLandmarker.detectForVideo(videoElement, now).faceLandmarks || [];
+          faceLandmarks = lastFace;
           if (faceLandmarks.length > 0) {
             drawFaceEffects(ctx, faceLandmarks[0], canvasElement.width, canvasElement.height);
           }
@@ -176,7 +215,8 @@ function startARLoop(videoElement, canvasElement) {
         // sticker is placed on the hand
         const needHands = activeEffects.noli || (cameraStickers && cameraStickers.needsHands());
         if (handLandmarker && needHands) {
-          const handResults = handLandmarker.detectForVideo(videoElement, now);
+          if (detectNow) lastHands = handLandmarker.detectForVideo(videoElement, now);
+          const handResults = lastHands;
           handLandmarks = handResults.landmarks || [];
           if (activeEffects.noli) {
             drawNoliSticker(ctx, handResults, canvasElement.width, canvasElement.height);
