@@ -758,3 +758,11 @@ select:focus-visible{
 /* bigger strip preview, text box underneath */
 .strip-preview-frame{ flex-direction: column; align-items: center; }
 #strip-canvas{ width: min(420px, 80vw); max-width: none; }
+/* ============ CAMERA SWITCH ============ */
+.flip-cam{ margin: 0 6px; cursor: pointer; }
+.preview-container + .flip-cam{ display: block; margin: -8px auto 24px; }
+.flip-cam[hidden]{ display: none; }
+body.rear-camera #camera-feed,
+body.rear-camera #preview-video,
+body.rear-camera #ar-overlay-capture,
+body.rear-camera #ar-overlay-preview{ transform: none; }

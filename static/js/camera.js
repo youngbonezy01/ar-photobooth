@@ -17,54 +17,71 @@ function cancelCapture() { captureRunId++; }
 // If Ambient Magic is switched ON (its state lives in ai-props.js), restart the
 // scene detection on whichever video is now showing.
 
-// 👇 Start the preview on page load
+// "user" = front camera, "environment" = rear camera
+let cameraFacing = "user";
+let cameraRequest = null;   // the camera request in progress, so we never open two
+let cameraSwitching = null; // set while flipping between cameras
+
+function openStream(video) {
+  return navigator.mediaDevices.getUserMedia({
+    video: { width: { ideal: 960 }, height: { ideal: 720 }, ...video },
+    audio: false,
+  });
+}
+
+async function getStream() {
+  if (mediaStream && mediaStream.getVideoTracks()[0].readyState === "live") return mediaStream;
+  if (!cameraRequest) {
+    cameraRequest = openStream({ facingMode: cameraFacing }).finally(() => { cameraRequest = null; });
+  }
+  mediaStream = await cameraRequest;
+  return mediaStream;
+}
+
+// Puts the stream on a <video>, forces it to play, then starts the AR overlay.
+function showStream(videoEl, canvasId) {
+  videoEl.srcObject = mediaStream;
+  const play = () => videoEl.play().catch(() => {});
+  videoEl.onloadedmetadata = play;
+  play();
+
+  // Only the front camera is mirrored
+  const rear = cameraFacing === "environment";
+  document.body.classList.toggle("rear-camera", rear);
+  if (typeof cameraStickers !== "undefined" && cameraStickers) cameraStickers.flipPointerX = !rear;
+
+  applyLiveFilter();
+  const canvas = document.getElementById(canvasId);
+  if (canvas) startARLoop(videoEl, canvas);
+  updateFlipButtons();
+}
+
 async function startPreviewCamera() {
   try {
-    if (!mediaStream) {
-      mediaStream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "user", width: { ideal: 960 }, height: { ideal: 720 } },
-        audio: false,
-      });
-    }
-    if (previewVideo) {
-      previewVideo.srcObject = mediaStream;
-      applyLiveFilter();
-
-      const previewCanvas = document.getElementById("ar-overlay-preview");
-      if (previewCanvas) startARLoop(previewVideo, previewCanvas);
-
-    }
+    await getStream();
+    showStream(previewVideo, "ar-overlay-preview");
     document.getElementById("camera-error").hidden = true;
   } catch (err) {
+    console.error("Camera preview error:", err);
     document.getElementById("camera-error").hidden = false;
   }
 }
 
-// Call it immediately when the script loads
-startPreviewCamera();
-
-// 👇 Reuse the stream if we already have it from the preview
 async function startCamera() {
   try {
-    if (!mediaStream) {
-      mediaStream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "user", width: { ideal: 960 }, height: { ideal: 720 } },
-        audio: false,
-      });
-    }
-    video.srcObject = mediaStream;
-    applyLiveFilter();
-
-    const captureCanvasAR = document.getElementById("ar-overlay-capture");
-    if (captureCanvasAR) startARLoop(video, captureCanvasAR);
-
+    await getStream();
+    showStream(video, "ar-overlay-capture");
     document.getElementById("camera-error").hidden = true;
     return true;
   } catch (err) {
+    console.error("Camera error:", err);
     document.getElementById("camera-error").hidden = false;
     return false;
   }
 }
+
+// Start the preview only after every script has loaded (it needs startARLoop)
+document.addEventListener("DOMContentLoaded", startPreviewCamera);
 
 function stopCamera() {
   // Stop the AR loop FIRST so it isn't left running on a dead stream
@@ -74,6 +91,48 @@ function stopCamera() {
     mediaStream = null;
   }
 }
+
+/* -------- front / rear camera switch -------- */
+async function getCameras() {
+  const devices = await navigator.mediaDevices.enumerateDevices();
+  return devices.filter((d) => d.kind === "videoinput");
+}
+
+// The button only shows when there is more than one camera
+async function updateFlipButtons() {
+  const many = (await getCameras()).length > 1;
+  document.querySelectorAll(".flip-cam").forEach((b) => { b.hidden = !many; });
+}
+
+async function switchCamera() {
+  if (cameraSwitching || !mediaStream) return;
+  cameraSwitching = (async () => {
+    const settings = mediaStream.getVideoTracks()[0].getSettings();
+    const cameras = await getCameras();
+    const oldFacing = cameraFacing;
+    stopCamera(); // phones need the old camera closed before opening the other
+    try {
+      if (settings.facingMode) {
+        // phones and tablets
+        cameraFacing = oldFacing === "user" ? "environment" : "user";
+        mediaStream = await openStream({ facingMode: { exact: cameraFacing } });
+      } else {
+        // computers with more than one webcam: go to the next one
+        const i = cameras.findIndex((c) => c.deviceId === settings.deviceId);
+        const next = cameras[(i + 1) % cameras.length];
+        mediaStream = await openStream({ deviceId: { exact: next.deviceId } });
+      }
+    } catch (err) {
+      console.error("Could not switch camera:", err);
+      cameraFacing = oldFacing;
+    }
+    const capturing = document.getElementById("screen-capture").classList.contains("active");
+    await (capturing ? startCamera() : startPreviewCamera());
+  })();
+  try { await cameraSwitching; } finally { cameraSwitching = null; }
+}
+
+document.querySelectorAll(".flip-cam").forEach((b) => b.addEventListener("click", switchCamera));
 
 // 👇 Apply filter to BOTH the preview and the capture video
 function applyLiveFilter() {
@@ -211,8 +270,10 @@ function captureFrame() {
 
   ctx.save();
   ctx.filter = getFilterById(state.filterId).css;
-  ctx.translate(w, 0);
-  ctx.scale(-1, 1);
+  if (cameraFacing !== "environment") { // mirror the front camera only
+    ctx.translate(w, 0);
+    ctx.scale(-1, 1);
+  }
 
   ctx.drawImage(video, 0, 0, w, h);
 
@@ -252,6 +313,12 @@ async function runCountdownAndCapture(runId) {
   setIrisRadius(4, 120);
   await wait(120);
   if (runId !== captureRunId) return null;
+
+  if (cameraSwitching) { // don't snap a blank frame mid-switch
+    await cameraSwitching;
+    await wait(500);
+    if (runId !== captureRunId) return null;
+  }
 
   const dataUrl = captureFrame();
   await flashShutter();
