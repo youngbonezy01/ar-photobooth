@@ -269,8 +269,18 @@ def room_error(message):
 
 # ------------------------------------------------------------------ routes
 @app.route("/")
+@limiter.exempt  # so UptimeRobot pings and visitors never hit the rate limit
 def index():
-    return render_template("index.html")
+    response = app.make_response(render_template("index.html"))
+    response.headers["X-Teytals"] = "1"  # tells sw.js this is the real page
+    return response
+
+
+@app.route("/sw.js")
+@limiter.exempt
+def service_worker():
+    # Served from the root so it can control the whole site
+    return app.send_static_file("js/sw.js")
 
 
 @app.after_request
