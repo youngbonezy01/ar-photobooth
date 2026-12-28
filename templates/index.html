@@ -40,7 +40,12 @@
         <video id="preview-video" autoplay playsinline muted></video>
         <canvas id="ar-overlay-preview"></canvas>
       </div>
-      <button type="button" class="btn-secondary flip-cam">Switch camera</button>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:420px;margin:0 auto 24px">
+        <button type="button" class="btn-secondary flip-cam" style="margin:0">Switch camera</button>
+        <button type="button" class="btn-secondary lens-btn">Fisheye lens: off</button>
+        <button type="button" class="btn-primary" id="btn-start-capture" style="grid-column:1/-1">Start</button>
+      </div>
+      <p class="setup-note" id="camera-error" hidden>We couldn't reach your camera. Check your browser's camera permission and try again.</p>
 
       <div class="setup-row">
         <label class="setup-label">Number of shots</label>
@@ -73,7 +78,7 @@
              and mounts the "+ Sticker" tray right after that parent. Keep this nesting. -->
         <div class="effects-grid">
           <label class="effect-option">
-            <input type="checkbox" class="effect-toggle" data-effect="noli"> Noli
+            <input type="checkbox" class="effect-toggle" data-effect="noli"> Kunoli
           </label>
           <label class="effect-option">
             <input type="checkbox" class="effect-toggle" data-effect="sunglasses"> Sunglasses
@@ -87,8 +92,6 @@
         </div>
       </div>
 
-      <button type="button" class="btn-primary" id="btn-start-capture">Start</button>
-      <p class="setup-note" id="camera-error" hidden>We couldn't reach your camera. Check your browser's camera permission and try again.</p>
     </div>
 
     <!-- booth with friends -->
@@ -214,6 +217,7 @@
     <div class="capture-controls">
       <p class="capture-hint" id="capture-hint">Get ready — shot <span id="current-shot">1</span> of <span id="total-shots">4</span></p>
       <button type="button" class="btn-secondary flip-cam">Switch camera</button>
+      <button type="button" class="btn-secondary lens-btn">Fisheye lens: off</button>
       <button type="button" class="btn-secondary" id="btn-cancel-capture">Cancel</button>
     </div>
   </div>
@@ -277,10 +281,12 @@
 <script src="{{ url_for('static', filename='js/state.js') }}"></script>
 <script src="{{ url_for('static', filename='js/filters.js') }}"></script>
 <script src="{{ url_for('static', filename='js/stickers.js') }}"></script>
-<script src="{{ url_for('static', filename='js/camera.js', v=3) }}"></script>
+<script src="{{ url_for('static', filename='js/camera.js', v=4) }}"></script>
+<script src="{{ url_for('static', filename='js/fisheye.js') }}"></script>
 <script src="{{ url_for('static', filename='js/strip.js') }}"></script>
 <script src="{{ url_for('static', filename='js/strip-designs.js') }}"></script>
 <script src="{{ url_for('static', filename='js/strip-preview.js') }}"></script>
+<script src="{{ url_for('static', filename='js/photo-frames.js') }}"></script>
 <script src="{{ url_for('static', filename='js/export.js') }}"></script>
 <script src="{{ url_for('static', filename='js/ar-effects.js') }}"></script>
 <script src="{{ url_for('static', filename='js/app.js') }}"></script>

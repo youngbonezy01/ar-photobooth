@@ -2,6 +2,7 @@
 // into the captured canvas frame so what you see is what you get.
 const FILTERS = [
   { id: "original",  label: "Original",     css: "none" },
+  { id: "fuji",      label: "Fuji Cam",     css: "contrast(1.1) saturate(1.18) brightness(1.04) sepia(0.08)", fx: drawFuji },
   { id: "bw",        label: "B & W",        css: "grayscale(1) contrast(1.05)" },
   { id: "sepia",     label: "Vintage",      css: "sepia(0.55) contrast(1.05) saturate(1.1)" },
   { id: "warm",      label: "Warm Glow",    css: "saturate(1.25) brightness(1.05) hue-rotate(-6deg)" },
@@ -149,6 +150,14 @@ function drawGrainy(ctx, w, h) {
   drawGrain(ctx, w, h, 0.45, "overlay");
 }
 
+function drawFuji(ctx, w, h) {
+  // film-camera look: green-teal cast, soft highlights, fine grain
+  fillArea(ctx, w, h, "rgba(40,170,140,0.28)", "soft-light");
+  fillArea(ctx, w, h, radial(ctx, w / 2, h * 0.4, 0, w * 0.7,
+    "rgba(255,245,225,0.12)", "rgba(255,245,225,0)"), "screen");
+  drawGrain(ctx, w, h, 0.07);
+}
+
 function drawDisposable(ctx, w, h) {
   const u = h / 720;
   drawGrain(ctx, w, h, 0.08);
@@ -201,7 +210,7 @@ function drawFilterEffect(ctx, w, h) {
 
 /* ---------- live effect on top of the camera ---------- */
 // Note: "screen"/"soft-light" blend with the camera through CSS here.
-const LIVE_BLEND = { glare: "screen", aesthetic: "soft-light", grainy: "overlay", peach: "soft-light" };
+const LIVE_BLEND = { glare: "screen", fuji: "soft-light", aesthetic: "soft-light", grainy: "overlay", peach: "soft-light" };
 
 ["preview-video", "camera-feed"].forEach((videoId) => {
   const video = document.getElementById(videoId);

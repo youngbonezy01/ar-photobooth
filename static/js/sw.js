@@ -1,4 +1,4 @@
-const CACHE = 'teytals-v2';
+const CACHE = 'teytals-v3';
 const FILES = [
   "/",
   "/static/manifest.webmanifest",
@@ -10,6 +10,7 @@ const FILES = [
   "/static/js/camera.js",
   "/static/js/export.js",
   "/static/js/filters.js",
+  "/static/js/fisheye.js",
   "/static/js/room.js",
   "/static/js/state.js",
   "/static/js/stickers.js",

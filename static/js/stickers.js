@@ -47,12 +47,31 @@ function buildStickerPicker() {
     btn.addEventListener("click", () => {
       const wasActive = state.activeStickerId === s.id;
       state.activeStickerId = wasActive ? null : s.id;
-      document.querySelectorAll(".sticker-chip").forEach((c) => c.classList.remove("active"));
+      document.querySelectorAll("#sticker-grid .sticker-chip").forEach((c) => c.classList.remove("active"));
       if (!wasActive) btn.classList.add("active");
     });
     wrap.appendChild(btn);
   });
 }
+
+// Size buttons above the sticker picker
+(function buildSizeButtons() {
+  const row = document.createElement("div");
+  row.className = "sticker-grid";
+  [["S", 28], ["M", 40], ["L", 60], ["XL", 84]].forEach(([label, px]) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "sticker-chip" + (px === state.stickerSize ? " active" : "");
+    b.textContent = label;
+    b.setAttribute("aria-label", "Sticker size " + label);
+    b.addEventListener("click", () => {
+      state.stickerSize = px;
+      [...row.children].forEach((c) => c.classList.toggle("active", c === b));
+    });
+    row.appendChild(b);
+  });
+  document.getElementById("sticker-grid").before(row);
+})();
 
 // Call with a click position expressed as a 0–1 fraction of the strip canvas.
 function placeSticker(xPct, yPct) {
@@ -62,13 +81,14 @@ function placeSticker(xPct, yPct) {
 
   if (sharedStickersOn()) {
     // The server adds it and sends the new list to everyone, including us
-    room.socket.emit("add_sticker", { id: sticker.id, xPct, yPct });
+    room.socket.emit("add_sticker", { id: sticker.id, xPct, yPct, size: state.stickerSize });
     return;
   }
   state.stickers.push({
     uid: "L" + (++localStickerCount),
     id: sticker.id,
     glyph: sticker.glyph,
+    size: state.stickerSize,
     xPct,
     yPct,
   });

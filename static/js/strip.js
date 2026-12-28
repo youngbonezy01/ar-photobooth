@@ -208,9 +208,8 @@ function roundedRectPath(ctx, x, y, w, h, r) {
 // Works out every size on the sheet: one column per person, one row per shot.
 // Solo keeps the original 600px-wide strip; groups use a fixed column width.
 // The footer is taller when the strip has custom text.
-function stripLayout(cols, rows, hasText) {
+function stripLayout(cols, rows, hasText, margin = 26) {
   const solo = cols === 1;
-  const margin = 26;
   const gap = 16;
   const slotW = solo ? 548 : 340;
   const slotH = Math.round(slotW * 0.75);
@@ -254,7 +253,7 @@ async function renderStrip(templateId) {
   const ctx = canvas.getContext("2d");
   const stripText = cleanStripText(state.stripText);
   const hasText = stripText.length > 0;
-  const L = stripLayout(cols, rows, hasText);
+  const L = stripLayout(cols, rows, hasText, theme.margin);
 
   // Load every photo on the sheet before touching the canvas.
   const allShots = [];
@@ -313,8 +312,14 @@ async function renderStrip(templateId) {
     ctx.textBaseline = "middle";
     ctx.font = "700 17px 'Nunito', sans-serif";
     people.forEach((person, c) => {
-      const cx = L.margin + c * (L.slotW + L.gap) + L.slotW / 2;
-      ctx.fillText(String(person.name || "").slice(0, 14), cx, footerY + 26);
+      ctx.font = stripFontCss(size);
+      const label = String(person.name || "").slice(0, 14);
+      if (theme.art) {
+        ctx.strokeStyle = theme.frame;
+        ctx.lineWidth = 6;
+        ctx.strokeText(label, cx, footerY + 26);
+      }
+      ctx.fillText(label, cx, footerY + 26);
     });
     ctx.restore();
   }
@@ -331,7 +336,7 @@ async function renderStrip(templateId) {
   ctx.textAlign = "center";
   ctx.textBaseline = "alphabetic";
   
-if (theme.art) {
+{
   ctx.save();
   ctx.fillStyle = theme.frame;
   roundedRectPath(ctx, L.margin, bandY + 18, L.W - L.margin * 2, L.footerH - 18, 14);
@@ -366,12 +371,16 @@ if (theme.art) {
   ctx.font = "italic 600 28px 'Cormorant Garamond', serif";
   ctx.fillText("teytals", L.W / 2, bandY + (hasText ? 130 : 98));
 
+  // themed border stickers (only in the margin, never on the photos)
+  if (theme.deco) { ctx.save(); theme.deco(ctx, L); ctx.restore(); }
+
   // stickers go last so they sit on top of everything, anywhere on the sheet
   ctx.save();
   ctx.font = "40px 'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   state.stickers.forEach((st) => {
+    ctx.font = `${st.size || 40}px 'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif`;
     ctx.fillText(st.glyph, st.xPct * L.W, st.yPct * L.H);
   });
   ctx.restore();

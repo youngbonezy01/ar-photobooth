@@ -15,6 +15,7 @@ const state = {
 
   // stickers placed on the finished strip
   stickers: [],            // [{ glyph, xPct, yPct }], positions are 0–1 of the whole strip
+  stickerSize: 40,         // size for the next sticker placed
   activeStickerId: null,   // sticker currently selected in the picker
 
   // people in the booth. Solo = just one person.

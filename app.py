@@ -58,7 +58,10 @@ MAX_FAILED_JOINS = 8
 MIN_SHOTS = 3
 MAX_SHOTS = 6
 ALLOWED_TIMERS = (3, 5, 10)
-ALLOWED_TEMPLATES = ("cream", "pink", "red", "black")
+ALLOWED_TEMPLATES = ("cream", "pink", "red", "black", "film", "leopard", "stars", "y2k",
+                     "retro", "sunburst", "checkered", "summer", "dreampink", "glitter",
+                     "photo-pastel", "photo-night", "photo-tropical", "photo-pink", "photo-pop")
+STICKER_SIZES = range(20, 161)
 START_DELAY_SECONDS = 3
 READY_TIMEOUT_SECONDS = 25
 
@@ -430,6 +433,10 @@ def on_update_settings(data=None):
         if isinstance(template, str) and template in ALLOWED_TEMPLATES:
             settings["template"] = template
 
+        filter_id = data.get("filterId")
+        if isinstance(filter_id, str) and re.fullmatch(r"[a-z0-9]{1,20}", filter_id):
+            settings["filterId"] = filter_id
+
         broadcast(room)
 
 
@@ -543,6 +550,7 @@ def on_add_sticker(data=None):
             "id": sticker_id,
             "xPct": round(float(x), 4),
             "yPct": round(float(y), 4),
+            "size": data.get("size") if data.get("size") in STICKER_SIZES else 40,
         })
         send_stickers(room)
 

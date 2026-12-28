@@ -231,6 +231,7 @@ function getSocket() {
         glyph: stickerGlyph(s.id),        // unknown ids come out empty and are dropped below
         xPct: Number(s.xPct),
         yPct: Number(s.yPct),
+        size: Number(s.size) || 40,
       }))
       .filter((s) => s.glyph && inRange(s.xPct) && inRange(s.yPct));
 

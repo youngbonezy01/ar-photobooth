@@ -288,7 +288,8 @@ function captureFrame() {
   }
 
   ctx.restore();
-  drawFilterEffect(ctx, w, h);   // add this line
+  if (Fisheye.on) ctx.drawImage(Fisheye.render(captureCanvas), 0, 0); // bend the lens
+  drawFilterEffect(ctx, w, h);
 
 
   return captureCanvas.toDataURL("image/jpeg", 0.92);
