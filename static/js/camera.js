@@ -291,7 +291,6 @@ function captureFrame() {
   if (Fisheye.on) ctx.drawImage(Fisheye.render(captureCanvas), 0, 0); // bend the lens
   drawFilterEffect(ctx, w, h);
 
-
   return captureCanvas.toDataURL("image/jpeg", 0.92);
 }
 
@@ -324,14 +323,28 @@ async function runCountdownAndCapture(runId) {
     await wait(500);
     if (runId !== captureRunId) return null;
   }
+
+  // 1. Turn ON the flash
   const stopFlash = await startFlash();
+  
+  // 2. Capture the frame while the light is ON
   const dataUrl = captureFrame();
-  stopFlash();
+  
+  // 3. Play the visual shutter animation WHILE the light is still ON
   await flashShutter();
+  
+  // 4. NOW turn OFF the flash (the camera will adjust, but the shutter animation masks it)
+  await stopFlash();
+  
+  // 5. CRITICAL: Ensure the video is playing. Toggling the torch or screen brightness 
+  // can sometimes cause the browser to pause the <video> element on certain devices.
+  if (video.paused) {
+    video.play().catch(() => {});
+  }
+
   setIrisRadius(150, 10);
   return dataUrl;
 }
-
 
 /* ---- flash: rear camera uses the torch, front camera lights up the screen ---- */
 let flashOn = false;
@@ -342,19 +355,57 @@ document.getElementById("flash-btn").addEventListener("click", (e) => {
 
 // Turns the light on and gives back a function that turns it off again.
 async function startFlash() {
-  if (!flashOn) return () => {};
+  if (!flashOn) return async () => {};
+
+  // STEP 1: Try hardware torch (Works on Android & iOS 17.3+)
   if (cameraFacing === "environment") {
     const track = mediaStream.getVideoTracks()[0];
-    if (!track.getCapabilities || !track.getCapabilities().torch) return () => {};
-    await track.applyConstraints({ advanced: [{ torch: true }] }).catch(() => {});
-    await wait(700);
-    return () => track.applyConstraints({ advanced: [{ torch: false }] }).catch(() => {});
+    const capabilities = track.getCapabilities ? track.getCapabilities() : {};
+    
+    if (capabilities.torch) {
+      try {
+        await track.applyConstraints({ advanced: [{ torch: true }] });
+        await wait(700); // Let the flash illuminate the scene
+        
+        // Return an async function so we can wait for the camera to adjust after turning it off
+        return async () => {
+          await track.applyConstraints({ advanced: [{ torch: false }] }).catch(() => {});
+          await wait(300); // Give the sensor a moment to adjust back to normal exposure
+        };
+      } catch (e) {
+        console.warn("Hardware torch failed, falling back:", e);
+      }
+    } else {
+      // STEP 2: Software fallback for older iOS: Try to boost exposure
+      try {
+        await track.applyConstraints({ 
+          advanced: [{ exposureMode: 'continuous' }, { exposureCompensation: 2.0 }] 
+        }).catch(() => {});
+        await wait(700);
+        return async () => {
+          await track.applyConstraints({ advanced: [{ exposureCompensation: 0 }] }).catch(() => {});
+          await wait(300);
+        };
+      } catch (e) {
+        console.warn("Exposure boost failed:", e);
+      }
+    }
   }
+
+  // STEP 3: Ultimate fallback: Screen flash + haptic feedback
+  // NOTE: We use #fff6ec (off-white) instead of pure #FFFFFF. Pure white can blind the 
+  // camera sensor, causing it to drop exposure to zero and freeze the video feed.
   const light = document.createElement("div");
-  light.style.cssText = "position:fixed;inset:0;background:#fff6ec;z-index:9999";
+  light.style.cssText = "position:fixed; inset:0; background:#fff6ec; z-index:99999; pointer-events:none;";
   document.body.appendChild(light);
-  await wait(700);   // let the camera adjust to the light
-  return () => light.remove();
+  
+  if (navigator.vibrate) navigator.vibrate(50);
+
+  await wait(700); 
+  return async () => {
+    light.remove();
+    await wait(300); // Let camera adjust
+  };
 }
 
 // Takes the whole set of shots. Returns true when finished, false if cancelled.

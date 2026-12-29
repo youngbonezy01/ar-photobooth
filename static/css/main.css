@@ -766,3 +766,10 @@ body.rear-camera #camera-feed,
 body.rear-camera #preview-video,
 body.rear-camera #ar-overlay-capture,
 body.rear-camera #ar-overlay-preview{ transform: none; }
+
+
+/* ============ CAPTURE BUTTONS ============ */
+.capture-controls{ display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-width: 360px; margin: 36px auto 0; }
+.capture-controls .capture-hint{ grid-column: 1 / -1; justify-self: center; margin: 0; }
+.capture-controls .btn-secondary{ width: 100%; margin: 0; padding-left: 10px; padding-right: 10px; }
+#btn-cancel-capture{ grid-column: 1 / -1; }

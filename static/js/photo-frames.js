@@ -11,9 +11,9 @@
     "photo-tropical": { label: "Tropical", file: "tropical", cut: 136, text: "#0b5d4a", panel: "#fff6d8", swatch: ["#f08cc8", "#f9d75c"] },
     "photo-pink":     { label: "Pink",     file: "pink", cut: 707,     text: "#b0005c", panel: "#ffe3f1", swatch: ["#d6187c", "#f48cbc"] },
     "photo-pop":      { label: "Pop",      file: "pop", cut: 196,      text: "#b0005c", panel: "#ffe3f1", swatch: ["#111111", "#ff2199"] },
-    "photo-gold":    { label: "Gold Swirl", file: "gold",    text: "#5a2d6e", panel: "#fbeefa", swatch: ["#7a4a94", "#e9b96e"] },
-    "photo-berry":   { label: "Berry",      file: "berry",   text: "#8a0f45", panel: "#ffe3f1", swatch: ["#2a0414", "#d6336c"] },
-    "photo-scarlet": { label: "Scarlet",    file: "scarlet", text: "#7a0d12", panel: "#fbeade", swatch: ["#170506", "#b3121d"] },
+    "photo-gold":    { label: "Gold Swirl", file: "gold",    big: true, text: "#5a2d6e", panel: "#fbeefa", swatch: ["#7a4a94", "#e9b96e"] },
+    "photo-berry":   { label: "Berry",      file: "berry",   big: true, text: "#8a0f45", panel: "#ffe3f1", swatch: ["#2a0414", "#d6336c"] },
+    "photo-scarlet": { label: "Scarlet",    file: "scarlet", big: true, text: "#7a0d12", panel: "#fbeade", swatch: ["#170506", "#b3121d"] },
   };
 
   const images = {};
@@ -162,17 +162,25 @@
     people.forEach((person, i) => {
       ctx.save();
       ctx.translate(i * W, 0);
+      // big: background goes under, so the large windows cover the old white frames
+      if (f.big) ctx.drawImage(overlay, 0, 0, W, fullH);
       for (let r = 0; r < SHOTS + extra; r++) {
-        const [x, top, w, h] = WINDOWS[0];
+        const [x, top, w, h] = f.big ? [30, 66, 540, 480] : WINDOWS[0];
         const y = top + r * STEP;
         const img = shots[i][r];
         ctx.fillStyle = "#e8e8e8";
         ctx.fillRect(x, y, w, h);
-        if (!img) continue;
-        const { sx, sy, sw, sh } = coverRect(img, w, h);
-        ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+        if (img) {
+          const { sx, sy, sw, sh } = coverRect(img, w, h);
+          ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+        }
+        if (f.big) {
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 5;
+          ctx.strokeRect(x, y, w, h);
+        }
       }
-      ctx.drawImage(overlay, 0, 0, W, fullH); // your design goes on top
+      if (!f.big) ctx.drawImage(overlay, 0, 0, W, fullH); // your design goes on top
       ctx.translate(0, extra * STEP); // text box moves down with the bottom
 
       // text box at the bottom (same style as the pink strip)
@@ -199,6 +207,43 @@
       ctx.fillText("teytals", W / 2, main ? 1755 : 1735);
       ctx.restore();
     });
+
+    
+  /* ---- loading spinner while a strip is being built ---- */
+  const loader = document.createElement("div");
+  loader.style.cssText = "position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;pointer-events:none";
+  loader.innerHTML = `
+    <div style="display:flex;flex-direction:column;align-items:center;gap:14px;padding:22px 28px;background:#ffe3f1;color:#111;border:3px solid #111;border-radius:18px;box-shadow:6px 6px 0 #8b5cf6;font-weight:700">
+      <div class="spin" style="width:42px;height:42px;border:6px solid #fff;border-top-color:#ff5fb7;border-radius:50%"></div>
+      Building your strip...
+    </div>`;
+  document.body.appendChild(loader);
+  loader.querySelector(".spin").animate({ transform: "rotate(360deg)" }, { duration: 800, iterations: Infinity });
+
+  const buildStrip = renderStrip;
+  let busy = 0;
+  renderStrip = async function (id) {
+    busy++;
+    // only show it if the wait is noticeable, so it doesn't flicker
+    const timer = setTimeout(() => { loader.style.display = "flex"; }, 200);
+    try {
+      await buildStrip(id);
+    } finally {
+      clearTimeout(timer);
+      if (--busy === 0) loader.style.display = "none";
+    }
+  };
+
+  /* ---- download the chosen design while the shots are being taken ---- */
+  const shoot = runShotSequence;
+  runShotSequence = function () {
+    const f = FRAMES[state.template];
+    if (f) {
+      const n = state.totalShots > SHOTS ? "-" + state.totalShots : "";
+      load(`/static/images/frames/${f.file}${n}.png`).catch(() => {});
+    }
+    return shoot();
+  };
 
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
