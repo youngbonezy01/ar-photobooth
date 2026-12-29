@@ -60,7 +60,7 @@ MAX_SHOTS = 6
 ALLOWED_TIMERS = (3, 5, 10)
 ALLOWED_TEMPLATES = ("cream", "pink", "red", "black", "film", "leopard", "stars", "y2k",
                      "retro", "sunburst", "checkered", "summer", "dreampink", "glitter",
-                     "photo-pastel", "photo-night", "photo-tropical", "photo-pink", "photo-pop")
+                     "photo-pastel", "photo-night", "photo-tropical", "photo-pink", "photo-pop", "photo-gold", "photo-berry", "photo-scarlet")
 STICKER_SIZES = range(20, 161)
 START_DELAY_SECONDS = 3
 READY_TIMEOUT_SECONDS = 25

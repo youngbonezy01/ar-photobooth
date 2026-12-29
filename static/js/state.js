@@ -5,7 +5,7 @@ const MAX_PEOPLE = 6;
 
 const state = {
   // booth settings
-  totalShots: 4,
+  totalShots: 3,
   timerSeconds: 3,
   filterId: "original",
   template: "cream",

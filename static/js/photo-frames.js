@@ -11,6 +11,9 @@
     "photo-tropical": { label: "Tropical", file: "tropical", cut: 136, text: "#0b5d4a", panel: "#fff6d8", swatch: ["#f08cc8", "#f9d75c"] },
     "photo-pink":     { label: "Pink",     file: "pink", cut: 707,     text: "#b0005c", panel: "#ffe3f1", swatch: ["#d6187c", "#f48cbc"] },
     "photo-pop":      { label: "Pop",      file: "pop", cut: 196,      text: "#b0005c", panel: "#ffe3f1", swatch: ["#111111", "#ff2199"] },
+    "photo-gold":    { label: "Gold Swirl", file: "gold",    text: "#5a2d6e", panel: "#fbeefa", swatch: ["#7a4a94", "#e9b96e"] },
+    "photo-berry":   { label: "Berry",      file: "berry",   text: "#8a0f45", panel: "#ffe3f1", swatch: ["#2a0414", "#d6336c"] },
+    "photo-scarlet": { label: "Scarlet",    file: "scarlet", text: "#7a0d12", panel: "#fbeade", swatch: ["#170506", "#b3121d"] },
   };
 
   const images = {};

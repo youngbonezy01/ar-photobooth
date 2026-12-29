@@ -324,11 +324,37 @@ async function runCountdownAndCapture(runId) {
     await wait(500);
     if (runId !== captureRunId) return null;
   }
-
+  const stopFlash = await startFlash();
   const dataUrl = captureFrame();
+  stopFlash();
   await flashShutter();
   setIrisRadius(150, 10);
   return dataUrl;
+}
+
+
+/* ---- flash: rear camera uses the torch, front camera lights up the screen ---- */
+let flashOn = false;
+document.getElementById("flash-btn").addEventListener("click", (e) => {
+  flashOn = !flashOn;
+  e.target.textContent = flashOn ? "Flash: on" : "Flash: off";
+});
+
+// Turns the light on and gives back a function that turns it off again.
+async function startFlash() {
+  if (!flashOn) return () => {};
+  if (cameraFacing === "environment") {
+    const track = mediaStream.getVideoTracks()[0];
+    if (!track.getCapabilities || !track.getCapabilities().torch) return () => {};
+    await track.applyConstraints({ advanced: [{ torch: true }] }).catch(() => {});
+    await wait(700);
+    return () => track.applyConstraints({ advanced: [{ torch: false }] }).catch(() => {});
+  }
+  const light = document.createElement("div");
+  light.style.cssText = "position:fixed;inset:0;background:#fff6ec;z-index:9999";
+  document.body.appendChild(light);
+  await wait(700);   // let the camera adjust to the light
+  return () => light.remove();
 }
 
 // Takes the whole set of shots. Returns true when finished, false if cancelled.

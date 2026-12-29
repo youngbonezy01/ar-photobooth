@@ -43,6 +43,7 @@
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:420px;margin:0 auto 24px">
         <button type="button" class="btn-secondary flip-cam" style="margin:0">Switch camera</button>
         <button type="button" class="btn-secondary lens-btn">Fisheye lens: off</button>
+        <button type="button" class="btn-secondary" id="flash-btn" style="grid-column:1/-1">Flash: off</button>
         <button type="button" class="btn-primary" id="btn-start-capture" style="grid-column:1/-1">Start</button>
       </div>
       <p class="setup-note" id="camera-error" hidden>We couldn't reach your camera. Check your browser's camera permission and try again.</p>
@@ -51,7 +52,7 @@
         <label class="setup-label">Number of shots</label>
         <div class="stepper" id="shot-stepper">
           <button type="button" class="stepper-btn" id="shot-minus" aria-label="Fewer shots">–</button>
-          <span class="stepper-value" id="shot-count">4</span>
+          <span class="stepper-value" id="shot-count">3</span>
           <button type="button" class="stepper-btn" id="shot-plus" aria-label="More shots">+</button>
         </div>
       </div>
@@ -143,7 +144,7 @@
         <label class="setup-label">Number of shots</label>
         <div class="stepper">
           <button type="button" class="stepper-btn" id="lobby-shot-minus" aria-label="Fewer shots">–</button>
-          <span class="stepper-value" id="lobby-shot-count">4</span>
+          <span class="stepper-value" id="lobby-shot-count">3</span>
           <button type="button" class="stepper-btn" id="lobby-shot-plus" aria-label="More shots">+</button>
         </div>
       </div>
